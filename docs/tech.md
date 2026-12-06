@@ -175,3 +175,81 @@ Verified exports: `House`, `ChartNoAxesColumn`, `Settings2`, `ShoppingCart`, `Za
 The `/figma` skill uses the REST API. On the **Starter** plan, Tier-1 endpoints (`files`, `nodes`,
 `images`) rate-limit hard: on 2026-11-07 the API returned `429` with `Retry-After: 397245` (~4.6 days).
 Design values here were sampled from the exported PNGs in `REFERENCE/UI/` (2x scale).
+
+## Home screen widgets (researched 2026-11-28, nothing installed yet)
+
+Checked against the npm tarballs of `expo-widgets@58.0.29`, `@expo/ui@58.0.29` and
+`react-native-android-widget@0.26.0`, the SDK 58 docs page (`expo/expo` repo,
+`docs/pages/versions/v58.0.0/sdk/widgets.mdx`), the library's own docs site and this repo's
+`node_modules/expo/bundledNativeModules.json`.
+
+| Package                       | Pin (7-day rule) | Published  | Notes                                                                                       |
+| ----------------------------- | ---------------- | ---------- | ------------------------------------------------------------------------------------------- |
+| `expo-widgets`                | 58.0.29          | 2026-11-17 | SDK 58 bundles `~58.0.25`. 58.0.30 (2026-11-26) is too new. Depends on `@expo/ui ~58.0.29`. |
+| `@expo/ui`                    | 58.0.29          | 2026-11-17 | Add it as a direct, exact dependency, or `~58.0.29` resolves to 58.0.30.                    |
+| `react-native-android-widget` | 0.26.0           | 2026-10-29 | Release notes: "Compatibility with Expo 58", example app on RN 0.88.1. Peer `expo >=54`.    |
+
+### expo-widgets (use it for iOS)
+
+- Not in Expo Go; development builds only. Docs list `ios` and `android`.
+- `createWidget(name, component, initialProps?)` returns a `Widget` with `updateSnapshot(props)`,
+  `updateTimeline([{ date, props }])`, `getTimeline()` and `reload()`. `updateTimeline` returns early
+  on Android. `widgetsDirectory` is a shared `file://` folder for images.
+- The component starts with `'widget'` and runs in its own runtime: no hooks, no async, no imports, and
+  nothing from module scope (a top-level `const` in the same file is missing at runtime). Everything
+  arrives through props, so format money in the app and pass strings. `babel-preset-expo@58.0.22`
+  ships the transform (`build/plugins/widgets-plugin.js`).
+- iOS 17+: the root view needs `containerBackground(color, 'widget')`, or iOS shows "Please adopt
+  containerBackground API". Interactive buttons and configurable widgets need iOS 17.
+- The iOS renderer (`ios/Widgets/ViewRenderer.swift`) handles Text, HStack/VStack/ZStack, Overlay,
+  Background, Mask, Rectangle, RoundedRectangle, Capsule, Circle, Ellipse, Image, Label, ProgressView,
+  Gauge, Chart, Spacer, Divider, Button, Link and AccessoryWidgetBackground.
+- Modifiers that matter here (`@expo/ui/swift-ui/modifiers`): `widgetURL`, `privacySensitive`,
+  `redacted`, `minimumScaleFactor`, `lineLimit`, `truncationMode`, `monospacedDigit`,
+  `contentTransition('numericText')`, `invalidatableContent`, `accessibilityLabel`,
+  `widgetAccentedRenderingMode` (images only). There is no `widgetAccentable`.
+- `environment` gives `widgetFamily`, `date`, `colorScheme`, `widgetRenderingMode`
+  (`fullColor` / `vibrant` / `accented`), `isLuminanceReduced` and `widgetContentMargins`. Android
+  gets `colorScheme` only.
+- Config plugin: `widgets[]` (`name`, `displayName`, `description`, `ios.supportedFamilies`,
+  `ios.initialLayout`, `android.*`), `groupIdentifier` (default `group.<ios.bundleIdentifier>`),
+  `enableAndroid` (default `false`). Prebuild fails without `ios.bundleIdentifier`. Tally's
+  `app.json` has `android.package` (`com.tally.app`) but no `ios.bundleIdentifier` yet.
+- Before the app's first launch, iOS shows an empty widget (58.0.16). `ios.initialLayout` avoids that.
+- Android support landed in 58.0.0 (2026-09-10): Glance 1.2.0, WorkManager 2.10.5 and a separate
+  Hermes runtime. Supported components are a subset (Box, Row, Column, Text, Image, Button variants,
+  progress indicators, LazyColumn, Spacer, Switch, Checkbox, RadioButton). No timelines. In the
+  58.0.29 Kotlin sources a tap only reaches the widget's own button handler; no code path opens the app
+  or a URL.
+- Web: `src/ExpoWidgets.ts` is a stub where every call is a no-op. `@expo/ui/swift-ui` and
+  `@expo/ui/jetpack-compose` don't run on web (Expo UI docs), so keep widget layout files out of the
+  web bundle with a `*.web.ts` bridge.
+
+### react-native-android-widget (use it for Android)
+
+- Config plugin: `['react-native-android-widget', { fonts, widgets }]`. Each widget takes `name`,
+  `label`, `description`, `minWidth`, `minHeight`, `targetCellWidth`, `targetCellHeight`,
+  `maxResizeWidth`, `maxResizeHeight`, `resizeMode`, `previewImage`, `updatePeriodMillis`,
+  `widgetCategory` and `widgetFeatures`. Needs `android.package`. `updatePeriodMillis` is raised to at least 30 minutes, and 0 (the default)
+  means no periodic updates. `resizeMode` defaults to `none`.
+- `registerWidgetTaskHandler(handler)`: `widgetAction` is `WIDGET_ADDED`, `WIDGET_UPDATE`,
+  `WIDGET_RESIZED`, `WIDGET_DELETED` or `WIDGET_CLICK`, and the handler gets `widgetInfo` and
+  `renderWidget(jsx)`. With Expo Router, register it from a custom entry file that imports
+  `expo-router/entry` and point `package.json` `main` at it (docs: tutorial/register-task-handler).
+- From the app: `requestWidgetUpdate({ widgetName, renderWidget, widgetNotFound })` and
+  `requestPinWidget({ widgetName })`.
+- Primitives: `FlexWidget`, `TextWidget` (`adjustsFontSizeToFit`, `maxLines`, `truncate`,
+  `fontFamily`, `allowFontScaling`), `ImageWidget`, `SvgWidget`, `IconWidget`, `ListWidget`,
+  `OverlapWidget`. Taps: `clickAction="OPEN_APP"`, or `"OPEN_URI"` with `clickActionData={{ uri }}`.
+  0.24.0 made own-URI intents explicit and randomised cached image names.
+- `WidgetPreview` renders only on Android. Other platforms get a placeholder.
+
+### Building and testing widgets
+
+- Neither library runs in Expo Go. EAS can build an Android APK on the free plan without a store
+  account. iOS device builds go through EAS (there's no Mac here) and need an Apple Developer Program
+  membership. The expo-widgets plugin adds the App Group entitlement and registers the extension
+  target with EAS.
+- `package.json` → `"expo": { "autolinking": { "android": { "exclude": ["expo-widgets"] } } }`
+  (`exclude` in expo-modules-autolinking 58.0.17) keeps expo-widgets' Android runtime out of the APK
+  when Android uses react-native-android-widget. JS must then never import expo-widgets on Android.

@@ -3,24 +3,20 @@
     "name": "Tally",
     "slug": "tally",
     "version": "1.0.0",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
+    "platforms": ["ios", "android", "web"],
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "tally",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F2F2F0",
     "ios": {
-      "icon": "./assets/expo.icon",
+      "icon": "./assets/tally.icon",
       "supportsTablet": false
     },
     "android": {
       "package": "com.tally.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F2F2F0",
+        "backgroundColor": "#171717",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

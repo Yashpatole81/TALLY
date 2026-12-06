@@ -46,5 +46,10 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 
-# Agent & temporary scratch
-.kiro/
+# Agent & temporary scratch (the specs stay in: README links to them)
+.kiro/*
+!.kiro/specs/
+
+# Python tooling for the brand assets (LOGO/tools)
+.venv/
+__pycache__/

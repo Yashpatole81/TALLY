@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { InfoChip } from '@/components/ui/info-chip';
 import { Screen } from '@/components/ui/screen';
+import { TallyMark } from '@/components/ui/tally-mark';
 import { Text } from '@/components/ui/text';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
@@ -18,10 +19,7 @@ export default function Welcome() {
         </View>
       }>
       <View className="mt-8 flex-row items-center gap-4">
-        {/* The logo isn't designed yet (the Figma shows a "LOGO" placeholder). */}
-        <View className="h-11 w-11 items-center justify-center rounded-chip border border-line bg-surface">
-          <Text variant="section">T</Text>
-        </View>
+        <TallyMark size={44} />
         <Text variant="section">Tally</Text>
       </View>
       <View className="flex-1 justify-center">
